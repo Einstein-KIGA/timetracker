@@ -1,0 +1,912 @@
+echo "# timetracker" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/Einstein-KIGA/timetracker.git
+git push -u origin main
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Zeiterfassung</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Login Screen Styles */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .login-header p {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2em;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 2px;
+            -webkit-appearance: none;
+        }
+
+        .login-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3em;
+            font-weight: bold;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            -webkit-appearance: none;
+        }
+
+        .login-btn:hover {
+            background: #45a049;
+        }
+
+        .login-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .login-error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 2px solid #ffcdd2;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logout-btn {
+            padding: 10px 20px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            -webkit-appearance: none;
+        }
+
+        .logout-btn:hover {
+            background: #da190b;
+        }
+
+        .container {
+            max-width: 1024px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .datetime {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .main-content {
+            display: flex;
+            gap: 30px;
+            flex: 1;
+        }
+
+        .left-panel {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .action-btn {
+            padding: 25px 40px;
+            font-size: 1.8em;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            -webkit-appearance: none;
+            min-height: 80px;
+        }
+
+        .btn-arrive {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+        }
+
+        .btn-leave {
+            background: linear-gradient(135deg, #f44336, #da190b);
+        }
+
+        .pin-section {
+            display: none;
+        }
+
+        .pin-section.active {
+            display: block;
+        }
+
+        .pin-title {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .employee-display {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            display: none;
+        }
+
+        .employee-display.valid {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .employee-display.invalid {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .pin-input {
+            width: 100%;
+            padding: 20px;
+            font-size: 2em;
+            text-align: center;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            letter-spacing: 10px;
+            -webkit-appearance: none;
+        }
+
+        .pin-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .key {
+            padding: 20px;
+            font-size: 1.6em;
+            font-weight: bold;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            -webkit-appearance: none;
+            min-height: 60px;
+        }
+
+        .key:active {
+            background: #f0f0f0;
+            transform: scale(0.95);
+        }
+
+        .key.clear {
+            background: #ff6b6b;
+            color: white;
+            border-color: #ff6b6b;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .submit-btn, .cancel-btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            -webkit-appearance: none;
+            min-height: 50px;
+        }
+
+        .submit-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .cancel-btn {
+            background: #757575;
+            color: white;
+        }
+
+        .right-panel {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .panel-title {
+            color: #2c3e50;
+            font-size: 1.6em;
+            margin: 0;
+        }
+
+        .export-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            -webkit-appearance: none;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .records-table th,
+        .records-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            font-size: 0.95em;
+        }
+
+        .records-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .records-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-arrive {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .status-leave {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            z-index: 1000;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f1b0b7;
+        }
+
+        /* iPad Portrait */
+        @media screen and (max-width: 768px) and (orientation: portrait) {
+            .main-content {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .action-buttons {
+                flex-direction: row;
+                gap: 15px;
+            }
+            
+            .action-btn {
+                flex: 1;
+                padding: 20px 15px;
+                font-size: 1.5em;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+
+        /* Remove animations for better iPad 2 performance */
+        * {
+            transition: none !important;
+            animation: none !important;
+        }
+
+        /* Optimize scrolling */
+        .right-panel {
+            -webkit-overflow-scrolling: touch;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        /* Ensure proper touch targets */
+        button {
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        /* Prevent zoom on input focus */
+        input[type="password"] {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <div class="login-header">
+                <h1>Zeiterfassung</h1>
+                <p>Bitte geben Sie das Passwort ein</p>
+            </div>
+            
+            <div class="login-form">
+                <input type="password" id="loginPassword" class="login-input" placeholder="Passwort eingeben" maxlength="20">
+                <button class="login-btn" id="loginBtn">
+                    Anmelden
+                </button>
+                <div id="loginError" class="login-error" style="display: none;">
+                    Falsches Passwort! Bitte versuchen Sie es erneut.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App (hidden initially) -->
+    <div id="mainApp" class="container" style="display: none;">
+        <div class="header">
+            <h1>Zeiterfassung</h1>
+            <div class="header-controls">
+                <div class="datetime" id="currentDateTime"></div>
+                <button class="logout-btn" onclick="logout()">Abmelden</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div id="actionSection">
+                    <div class="action-buttons">
+                        <button class="action-btn btn-arrive" onclick="startAction('arrive')">
+                            Kommen
+                        </button>
+                        <button class="action-btn btn-leave" onclick="startAction('leave')">
+                            Gehen
+                        </button>
+                    </div>
+                </div>
+
+                <div id="pinSection" class="pin-section">
+                    <h3 id="actionTitle" class="pin-title">PIN eingeben</h3>
+                    <div id="employeeDisplay" class="employee-display"></div>
+                    <input type="password" id="pinInput" class="pin-input" placeholder="PIN" maxlength="4" readonly>
+                    
+                    <div class="keypad">
+                        <button class="key" onclick="addDigit('1')">1</button>
+                        <button class="key" onclick="addDigit('2')">2</button>
+                        <button class="key" onclick="addDigit('3')">3</button>
+                        <button class="key" onclick="addDigit('4')">4</button>
+                        <button class="key" onclick="addDigit('5')">5</button>
+                        <button class="key" onclick="addDigit('6')">6</button>
+                        <button class="key" onclick="addDigit('7')">7</button>
+                        <button class="key" onclick="addDigit('8')">8</button>
+                        <button class="key" onclick="addDigit('9')">9</button>
+                        <button class="key clear" onclick="clearPin()">←</button>
+                        <button class="key" onclick="addDigit('0')">0</button>
+                        <button class="key clear" onclick="clearAll()">C</button>
+                    </div>
+
+                    <div class="control-buttons">
+                        <button id="submitBtn" class="submit-btn" onclick="submitAction()" disabled>
+                            Bestätigen
+                        </button>
+                        <button class="cancel-btn" onclick="cancelAction()">
+                            Abbrechen
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Heutige Einträge</h2>
+                    <button class="export-btn" onclick="exportData()">
+                        CSV Export
+                    </button>
+                </div>
+                
+                <table class="records-table">
+                    <thead>
+                        <tr>
+                            <th>Mitarbeiter</th>
+                            <th>Datum</th>
+                            <th>Uhrzeit</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #666; padding: 40px;">
+                                Noch keine Einträge vorhanden
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Globale Variablen
+        let currentAction = '';
+        let timeRecords = [];
+        let isLoggedIn = false;
+
+        // Hauptpasswort für den Zugang
+        const MAIN_PASSWORD = '0000';
+
+        // CSV Export Passwort für Verschlüsselung
+        const CSV_PASSWORD = '0815';
+
+        // Passwort prüfen
+        function checkPassword() {
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+            
+            if (password === MAIN_PASSWORD) {
+                isLoggedIn = true;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'flex';
+                init();
+            } else {
+                errorDiv.style.display = 'block';
+                document.getElementById('loginPassword').value = '';
+            }
+        }
+
+        // Event Listeners beim Laden der Seite hinzufügen
+        document.addEventListener('DOMContentLoaded', function() {
+            // Login Button Event Listener
+            document.getElementById('loginBtn').addEventListener('click', checkPassword);
+            
+            // Enter-Taste im Login-Feld
+            document.getElementById('loginPassword').addEventListener('keydown', function(event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    checkPassword();
+                }
+            });
+        });
+
+        // Logout-Funktion
+        function logout() {
+            if (timeRecords.length > 0 && !confirm('Sie haben ungespeicherte Zeiterfassungsdaten. Möchten Sie sich wirklich abmelden?')) {
+                return;
+            }
+            
+            isLoggedIn = false;
+            timeRecords = [];
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').style.display = 'none';
+            cancelAction(); // Reset alle Aktionen
+        }
+
+        // Mitarbeiterdatenbank mit 4-stelligen PINs
+        const employees = {
+            '1234': 'Max Mustermann',
+            '5678': 'Anna Schmidt',
+            '9012': 'Peter Weber',
+            '3456': 'Lisa Müller',
+            '7890': 'Tom Fischer'
+        };
+
+        // Datum/Zeit aktualisieren
+        function updateDateTime() {
+            const now = new Date();
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            document.getElementById('currentDateTime').textContent = 
+                now.toLocaleDateString('de-DE', options);
+        }
+
+        // Aktion starten (Kommen/Gehen)
+        function startAction(action) {
+            currentAction = action;
+            document.getElementById('actionSection').style.display = 'none';
+            document.getElementById('pinSection').classList.add('active');
+            
+            const title = action === 'arrive' ? 'PIN für ANKUNFT eingeben' : 'PIN für ABGANG eingeben';
+            document.getElementById('actionTitle').textContent = title;
+            
+            clearAll();
+        }
+
+        // Ziffer zur PIN hinzufügen
+        function addDigit(digit) {
+            const pinInput = document.getElementById('pinInput');
+            if (pinInput.value.length < 4) {
+                pinInput.value += digit;
+                checkEmployee();
+                updateSubmitButton();
+            }
+        }
+
+        // Letzte Ziffer löschen
+        function clearPin() {
+            const pinInput = document.getElementById('pinInput');
+            pinInput.value = pinInput.value.slice(0, -1);
+            checkEmployee();
+            updateSubmitButton();
+        }
+
+        // Alle Ziffern löschen
+        function clearAll() {
+            document.getElementById('pinInput').value = '';
+            document.getElementById('employeeDisplay').style.display = 'none';
+            updateSubmitButton();
+        }
+
+        // Mitarbeiter anhand PIN prüfen
+        function checkEmployee() {
+            const pin = document.getElementById('pinInput').value;
+            const employeeDisplay = document.getElementById('employeeDisplay');
+            
+            if (pin.length === 4) {
+                if (employees[pin]) {
+                    employeeDisplay.textContent = employees[pin];
+                    employeeDisplay.className = 'employee-display valid';
+                    employeeDisplay.style.display = 'block';
+                } else {
+                    employeeDisplay.textContent = 'Unbekannte PIN!';
+                    employeeDisplay.className = 'employee-display invalid';
+                    employeeDisplay.style.display = 'block';
+                }
+            } else {
+                employeeDisplay.style.display = 'none';
+            }
+        }
+
+        // Submit-Button aktivieren/deaktivieren
+        function updateSubmitButton() {
+            const pin = document.getElementById('pinInput').value;
+            const submitBtn = document.getElementById('submitBtn');
+            
+            submitBtn.disabled = pin.length !== 4 || !employees[pin];
+        }
+
+        // Aktion bestätigen
+        function submitAction() {
+            const pin = document.getElementById('pinInput').value;
+            const employee = employees[pin];
+            
+            if (!employee) {
+                showMessage('Ungültige PIN!', 'error');
+                return;
+            }
+
+            const now = new Date();
+            const record = {
+                employee: employee,
+                date: now.toLocaleDateString('de-DE'),
+                time: now.toLocaleTimeString('de-DE'),
+                status: currentAction,
+                timestamp: now.getTime(),
+                pin: pin // Für interne Zwecke, wird nicht in CSV exportiert
+            };
+
+            // Record am Anfang der Liste hinzufügen (neueste zuerst)
+            timeRecords.unshift(record);
+            
+            // Tabelle aktualisieren
+            updateRecordsTable();
+            
+            // Erfolg anzeigen
+            const statusText = currentAction === 'arrive' ? 'Ankunft' : 'Abgang';
+            showMessage(statusText + ' von ' + employee + ' erfasst!', 'success');
+            
+            // Zurück zur Hauptansicht
+            cancelAction();
+        }
+
+        // Aktion abbrechen
+        function cancelAction() {
+            document.getElementById('actionSection').style.display = 'block';
+            document.getElementById('pinSection').classList.remove('active');
+            clearAll();
+            currentAction = '';
+        }
+
+        // Tabelle mit Einträgen aktualisieren
+        function updateRecordsTable() {
+            const tbody = document.getElementById('recordsTableBody');
+            const today = new Date().toLocaleDateString('de-DE');
+            
+            // Nur heutige Einträge anzeigen
+            const todaysRecords = timeRecords.filter(record => record.date === today);
+            
+            if (todaysRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #666; padding: 40px;">
+                            Noch keine Einträge für heute
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = todaysRecords.map(record => `
+                <tr>
+                    <td>${record.employee}</td>
+                    <td>${record.date}</td>
+                    <td>${record.time}</td>
+                    <td class="status-${record.status}">
+                        ${record.status === 'arrive' ? 'Gekommen' : 'Gegangen'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // CSV Export ohne Passwort-Abfrage (Datei bleibt verschlüsselt)
+        function exportData() {
+            if (timeRecords.length === 0) {
+                showMessage('Keine Daten zum Exportieren vorhanden!', 'error');
+                return;
+            }
+
+            // CSV Header
+            let csvContent = 'Mitarbeiter,Datum,Uhrzeit,Status,Zeitstempel\n';
+            
+            // Daten hinzufügen
+            for (let i = 0; i < timeRecords.length; i++) {
+                const record = timeRecords[i];
+                const statusText = record.status === 'arrive' ? 'Gekommen' : 'Gegangen';
+                csvContent += '"' + record.employee + '","' + record.date + '","' + record.time + '","' + statusText + '","' + record.timestamp + '"\n';
+            }
+
+            // Verschlüsselung mit Passwort 0815
+            const encryptedContent = encryptString(csvContent, CSV_PASSWORD);
+
+            // iPad 2 kompatible Download-Methode
+            const now = new Date();
+            const dateStr = now.getFullYear() + '-' + 
+                          String(now.getMonth() + 1).padStart ? String(now.getMonth() + 1).padStart(2, '0') : ('0' + (now.getMonth() + 1)).slice(-2) + '-' +
+                          String(now.getDate()).padStart ? String(now.getDate()).padStart(2, '0') : ('0' + now.getDate()).slice(-2);
+            const filename = 'zeiterfassung_' + dateStr + '.csv';
+            
+            downloadFileiPad2(encryptedContent, filename, csvContent);
+        }
+
+        // Einfache XOR-Verschlüsselung (iPad 2 kompatibel)
+        function encryptString(text, key) {
+            let result = '';
+            for (let i = 0; i < text.length; i++) {
+                const textChar = text.charCodeAt(i);
+                const keyChar = key.charCodeAt(i % key.length);
+                result += String.fromCharCode(textChar ^ keyChar);
+            }
+            
+            // Base64 kodieren (manuell für iPad 2)
+            try {
+                return btoa(result);
+            } catch (e) {
+                // Fallback für sehr alte Browser
+                return base64Encode(result);
+            }
+        }
+
+        // Manuelle Base64-Kodierung als Fallback
+        function base64Encode(str) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+            let result = '';
+            let i = 0;
+            
+            while (i < str.length) {
+                const a = str.charCodeAt(i++);
+                const b = i < str.length ? str.charCodeAt(i++) : 0;
+                const c = i < str.length ? str.charCodeAt(i++) : 0;
+                
+                const bitmap = (a << 16) | (b << 8) | c;
+                
+                result += chars.charAt((bitmap >> 18) & 63);
+                result += chars.charAt((bitmap >> 12) & 63);
+                result += i - 2 < str.length ? chars.charAt((bitmap >> 6) & 63) : '=';
+                result += i - 1 < str.length ? chars.charAt(bitmap & 63) : '=';
+            }
+            
+            return result;
+        }
+
+        // iPad 2 kompatible Download-Funktion
+        function downloadFileiPad2(encryptedContent, filename, originalContent) {
+            try {
+                // Methode 1: Moderne Browser (falls verfügbar)
+                if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+                    const blob = new Blob([encryptedContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    
+                    if (link.download !== undefined) {
+                        const url = URL.createObjectURL(blob);
+                        link.setAttribute('href', url);
+                        link.setAttribute('download', filename);
+                        link.style.visibility = 'hidden';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        if (URL.revokeObjectURL) {
+                            URL.revokeObjectURL(url);
+                        }
+                        showMessage('CSV wurde erfolgreich exportiert! (Mit Passwort 0815 verschlüsselt)', 'success');
+                        return;
+                    }
+                }
+            } catch (e) {
+                // Fehler ignorieren, Fallback verwenden
+            }
+            
+            // Methode 2: Data-URL Fallback für iPad 2
+            try {
+                const dataUrl = 'data:text/csv;charset=utf-8,' + encodeURIComponent(encryptedContent);
+                const link = document.createElement('a');
+                link.setAttribute('href', dataUrl);
+                link.setAttribute('download', filename);
+                link.click();
+                showMessage('CSV-Daten bereit zum Download! (Mit Passwort 0815 verschlüsselt)', 'success');
+                return;
+            } catch (e) {
+                // Auch Data-URL fehlgeschlagen
+            }
+            
+            // Methode 3: Neues Fenster mit CSV-Inhalt (letzte Option für iPad 2)
+            const newWindow = window.open('', '_blank');
+            if (newWindow) {
+                newWindow.document.write('<html><head><title>CSV Export</title></head><body>');
+                newWindow.document.write('<h2>CSV-Daten für ' + filename + '</h2>');
+                newWindow.document.write('<p><strong>Verschlüsselter Inhalt (Mit Passwort 0815):</strong></p>');
+                newWindow.document.write('<p>Kopieren Sie den folgenden Inhalt und speichern Sie ihn als .csv Datei:</p>');
+                newWindow.document.write('<textarea style="width:100%;height:300px;" readonly>');
+                newWindow.document.write(encryptedContent);
+                newWindow.document.write('
